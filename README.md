@@ -46,3 +46,7 @@ To run the tests:
 - Snooze is always 5 minutes.
 - Every alarm uses the phone's default alarm sound.
 - If you change time zone, alarms keep the old time until you save them again or restart the phone.
+
+## License
+
+[MIT](LICENSE)
