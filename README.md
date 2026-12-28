@@ -1,58 +1,48 @@
-# Alarm Clock Android Application
+# AlarmApp
 
-A complete, modern Android alarm clock application built with Kotlin, Jetpack Compose, and MVVM architecture.
+[![Android CI](https://github.com/Gojo-111/AlarmApp/actions/workflows/android.yml/badge.svg)](https://github.com/Gojo-111/AlarmApp/actions/workflows/android.yml)
 
-## 🚀 Features
+A simple alarm clock for Android, written in Kotlin with Jetpack Compose.
 
-- **MVVM Architecture**: Clean separation of concerns using ViewModel, LiveData/StateFlow, and Repository patterns.
-- **Jetpack Compose UI**: 100% declarative UI built with Material 3 components.
-- **Alarm Management**:
-  - Create, edit, and delete alarms.
-  - Enable/disable alarms with a simple toggle.
-  - Set recurring alarms for specific days of the week.
-- **Robust Scheduling**:
-  - Uses `AlarmManager` with exact scheduling (`setExactAndAllowWhileIdle`).
-  - Alarms trigger even when the app is closed or the device is in Doze mode.
-- **Active Alarm UI**:
-  - Full-screen activity that appears over the lock screen.
-  - Plays the default system alarm sound and vibrates.
-  - Includes Snooze (5 minutes) and Dismiss functionality.
-- **Resilience**:
-  - Automatically reschedules all active alarms after a device reboot using a `BroadcastReceiver`.
+You can add, edit and delete alarms, switch them on and off, and repeat them on the days you pick. When one rings, you can dismiss it or snooze it for 5 minutes.
 
-## 🛠 Tech Stack
+## How it works
 
-- **Language**: Kotlin
-- **UI Framework**: Jetpack Compose
-- **Database**: Room (for local persistence)
-- **Architecture**: MVVM
-- **Navigation**: Jetpack Compose Navigation
-- **Asynchronous Work**: Kotlin Coroutines & Flow
-- **Dependency Management**: Gradle Version Catalog (`libs.versions.toml`)
+Alarms are saved on the phone in a Room database. When you save one, the app works out the next time it should ring and hands that to Android's `AlarmManager`, which wakes the app up even if it's closed.
 
-## 📂 Project Structure
+When the time comes:
 
-- `com.example.alarmapp.data`: Room entities (`Alarm`), DAO, and Database configuration.
-- `com.example.alarmapp.logic`: Core business logic including `AlarmScheduler`, `AlarmReceiver`, and `BootReceiver`.
-- `com.example.alarmapp.ui`: 
-  - `AlarmViewModel`: Manages UI state and coordinates between data and logic layers.
-  - `screens/`: Compose screens for the Alarm List and Add/Edit flows.
-  - `AlarmActivity`: The dedicated activity for triggered alarms.
+1. `AlarmReceiver` wakes up and shows a notification that plays the alarm sound.
+2. If the phone is locked, the notification opens a full-screen page with Snooze and Dismiss. If you're using the phone, you get a banner to tap instead.
+3. A repeating alarm gets scheduled for its next day. A one-time alarm turns itself off.
 
-## 🧪 Testing
+The app uses a notification because Android 10 and newer don't let an app open a screen while it's in the background. This also means alarms can't ring if notifications are turned off, so the app shows a warning when they are.
 
-- **Unit Tests**: Found in `app/src/test`. Includes logic verification for bitmask day calculations and recurrence logic.
-- **UI Tests**: Found in `app/src/androidTest`. Verifies navigation flows and UI component presence using the Compose Testing library.
+Android forgets scheduled alarms when the phone restarts. `BootReceiver` sets them again.
 
-## ⚙️ Requirements
+## Where things are
 
-- Android Studio Ladybug (or newer)
-- Minimum SDK: 24 (Android 7.0)
-- Target SDK: 36 (Android 15)
+Everything is in `app/src/main/java/com/example/alarmapp`:
 
-## 📝 How Alarm Scheduling Works
+- `data`: the `Alarm` class and the database
+- `logic`: scheduling, ringing, and restarts
+- `ui`: the screens and the view model
 
-1. **Scheduling**: When an alarm is saved or enabled, the `AlarmScheduler` calculates the next trigger time (in milliseconds) based on the current time and selected recurring days.
-2. **Registration**: It uses `AlarmManager.setExactAndAllowWhileIdle` to register a `PendingIntent` that targets the `AlarmReceiver`.
-3. **Triggering**: At the scheduled time, the system broadcasts the intent. The `AlarmReceiver` catches it and starts `AlarmActivity`.
-4. **Active UI**: `AlarmActivity` uses `setShowWhenLocked(true)` and `setTurnScreenOn(true)` to ensure the user sees the alarm immediately, even if the device is locked.
+`NextAlarmTime.kt` is a good place to start. It decides when an alarm rings next, and most of the tests are about it.
+
+## Run it
+
+Open the project in Android Studio and press Run. It needs Android 7.0 or newer.
+
+To run the tests:
+
+```
+./gradlew test                   # on your computer
+./gradlew connectedAndroidTest   # needs a phone or emulator
+```
+
+## Limits
+
+- Snooze is always 5 minutes.
+- Every alarm uses the phone's default alarm sound.
+- If you change time zone, alarms keep the old time until you save them again or restart the phone.
