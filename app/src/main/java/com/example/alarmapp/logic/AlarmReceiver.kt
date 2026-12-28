@@ -16,6 +16,8 @@ class AlarmReceiver : BroadcastReceiver() {
 
         if (alarm.isRecurring()) {
             AlarmScheduler(context).schedule(alarm)
+        } else {
+            dao.updateAlarm(alarm.copy(isEnabled = false))
         }
     }
 }
