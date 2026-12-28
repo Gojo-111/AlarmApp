@@ -13,5 +13,9 @@ class AlarmReceiver : BroadcastReceiver() {
         val alarm = dao.getAlarmById(intent.getIntExtra(EXTRA_ALARM_ID, -1)) ?: return@runAsync
 
         AlarmNotification(context).show(alarm)
+
+        if (alarm.isRecurring()) {
+            AlarmScheduler(context).schedule(alarm)
+        }
     }
 }
