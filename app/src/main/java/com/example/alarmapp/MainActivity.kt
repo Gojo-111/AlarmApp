@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -39,7 +40,7 @@ class MainActivity : ComponentActivity() {
             AlarmAppTheme {
                 val navController = rememberNavController()
                 val viewModel: AlarmViewModel = viewModel()
-                var editingAlarm by remember { mutableStateOf<Alarm?>(null) }
+                var editingAlarm by rememberSaveable { mutableStateOf<Alarm?>(null) }
 
                 NavHost(navController = navController, startDestination = "list") {
                     composable("list") {

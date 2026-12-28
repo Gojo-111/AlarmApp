@@ -4,6 +4,7 @@ import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -19,10 +20,10 @@ fun AddEditAlarmScreen(
     onSave: (Alarm) -> Unit,
     onBack: () -> Unit
 ) {
-    var hour by remember { mutableStateOf(initialAlarm?.hour ?: 12) }
-    var minute by remember { mutableStateOf(initialAlarm?.minute ?: 0) }
-    var label by remember { mutableStateOf(initialAlarm?.label ?: "") }
-    var daysOfWeek by remember { mutableStateOf(initialAlarm?.daysOfWeek ?: 0) }
+    var hour by rememberSaveable { mutableStateOf(initialAlarm?.hour ?: 12) }
+    var minute by rememberSaveable { mutableStateOf(initialAlarm?.minute ?: 0) }
+    var label by rememberSaveable { mutableStateOf(initialAlarm?.label ?: "") }
+    var daysOfWeek by rememberSaveable { mutableStateOf(initialAlarm?.daysOfWeek ?: 0) }
 
     val context = LocalContext.current
 
