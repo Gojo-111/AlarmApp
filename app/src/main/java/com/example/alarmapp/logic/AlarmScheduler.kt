@@ -5,10 +5,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import android.util.Log
 import com.example.alarmapp.data.Alarm
-import java.util.*
+import java.util.Date
 
 class AlarmScheduler(private val context: Context) {
 
@@ -39,7 +38,7 @@ class AlarmScheduler(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val triggerTime = calculateNextTriggerTime(alarm)
+        val triggerTime = alarm.nextTriggerTime()
 
         alarmManager.setExactAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
@@ -60,29 +59,5 @@ class AlarmScheduler(private val context: Context) {
         )
         alarmManager.cancel(pendingIntent)
         Log.d("AlarmScheduler", "Cancelled alarm ${alarm.id}")
-    }
-
-    private fun calculateNextTriggerTime(alarm: Alarm): Long {
-        val calendar = Calendar.getInstance().apply {
-            timeInMillis = System.currentTimeMillis()
-            set(Calendar.HOUR_OF_DAY, alarm.hour)
-            set(Calendar.MINUTE, alarm.minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        // If time has already passed today
-        if (calendar.timeInMillis <= System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_YEAR, 1)
-        }
-
-        if (alarm.isRecurring()) {
-            // Find the next enabled day
-            while (!alarm.isDayEnabled(calendar.get(Calendar.DAY_OF_WEEK) - 1)) {
-                calendar.add(Calendar.DAY_OF_YEAR, 1)
-            }
-        }
-
-        return calendar.timeInMillis
     }
 }
