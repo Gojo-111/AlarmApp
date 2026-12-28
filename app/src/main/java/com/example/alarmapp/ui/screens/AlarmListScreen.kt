@@ -22,6 +22,8 @@ import com.example.alarmapp.ui.AlarmViewModel
 @Composable
 fun AlarmListScreen(
     viewModel: AlarmViewModel,
+    notificationsAllowed: Boolean,
+    onOpenSettings: () -> Unit,
     onAddAlarm: () -> Unit,
     onEditAlarm: (Alarm) -> Unit
 ) {
@@ -44,6 +46,9 @@ fun AlarmListScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (!notificationsAllowed) {
+                item { NotificationsOffCard(onOpenSettings) }
+            }
             items(alarms) { alarm ->
                 AlarmItem(
                     alarm = alarm,
@@ -52,6 +57,19 @@ fun AlarmListScreen(
                     onClick = { onEditAlarm(alarm) }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun NotificationsOffCard(onOpenSettings: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Notifications are off, so alarms can't ring.")
+            TextButton(onClick = onOpenSettings) { Text("Open settings") }
         }
     }
 }

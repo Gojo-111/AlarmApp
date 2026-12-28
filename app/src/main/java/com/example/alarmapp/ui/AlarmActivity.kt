@@ -1,11 +1,9 @@
 package com.example.alarmapp.ui
 
-import android.app.KeyguardManager
-import android.content.Context
-import android.media.Ringtone
-import android.media.RingtoneManager
-import android.net.Uri
-import android.os.*
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -15,101 +13,52 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.alarmapp.data.AlarmDatabase
-import com.example.alarmapp.logic.AlarmScheduler
-import kotlinx.coroutines.*
+import com.example.alarmapp.logic.AlarmNotification
+import com.example.alarmapp.logic.EXTRA_ALARM_ID
+import com.example.alarmapp.ui.theme.AlarmAppTheme
 
+/** The full-screen Snooze and Dismiss buttons. The sound comes from [AlarmNotification]. */
 class AlarmActivity : ComponentActivity() {
-    private var ringtone: Ringtone? = null
-    private var vibrator: Vibrator? = null
+
+    private val alarmId get() = intent.getIntExtra(EXTRA_ALARM_ID, -1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        turnScreenOnAndKeyguardOff()
-
-        val alarmId = intent.getIntExtra("ALARM_ID", -1)
-        startAlarm()
+        showOverLockScreen()
 
         setContent {
-            ActiveAlarmScreen(
-                onDismiss = { dismissAlarm() },
-                onSnooze = { snoozeAlarm(alarmId) }
-            )
-        }
-    }
-
-    private fun startAlarm() {
-        val notification: Uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        ringtone = RingtoneManager.getRingtone(applicationContext, notification)
-        ringtone?.play()
-
-        vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vibratorManager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-            vibratorManager.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator?.vibrate(longArrayOf(0, 500, 500), 0)
-        }
-    }
-
-    private fun dismissAlarm() {
-        stopAlarm()
-        finish()
-    }
-
-    private fun snoozeAlarm(alarmId: Int) {
-        stopAlarm()
-        if (alarmId != -1) {
-            val scheduler = AlarmScheduler(this)
-            CoroutineScope(Dispatchers.IO).launch {
-                val db = AlarmDatabase.getDatabase(applicationContext)
-                val alarm = db.alarmDao().getAlarmById(alarmId)
-                alarm?.let {
-                    // Simple snooze: 5 minutes later
-                    val snoozeTime = System.currentTimeMillis() + 5 * 60 * 1000
-                    // In a real app, we might schedule a special one-off alarm
-                    // For now, we'll just reschedule the next occurrence normally
-                    // But if we wanted a true snooze, we'd need a way to schedule a one-time event
-                    // Let's just finish for now as per requirements
-                }
+            AlarmAppTheme {
+                ActiveAlarmScreen(
+                    onDismiss = ::stopRinging,
+                    onSnooze = ::stopRinging
+                )
             }
         }
+    }
+
+    /** Called when another alarm rings while this screen is still open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
+    private fun stopRinging() {
+        AlarmNotification(this).cancel(alarmId)
         finish()
     }
 
-    private fun stopAlarm() {
-        ringtone?.stop()
-        vibrator?.cancel()
-    }
-
-    private fun turnScreenOnAndKeyguardOff() {
+    private fun showOverLockScreen() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
-            val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-            keyguardManager.requestDismissKeyguard(this, null)
         } else {
             @Suppress("DEPRECATION")
             window.addFlags(
-                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-                        android.view.WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON or
-                        android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                        android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
             )
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        stopAlarm()
     }
 }
 

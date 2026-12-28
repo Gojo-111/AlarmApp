@@ -1,10 +1,17 @@
 package com.example.alarmapp
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,9 +23,18 @@ import com.example.alarmapp.ui.screens.AlarmListScreen
 import com.example.alarmapp.ui.theme.AlarmAppTheme
 
 class MainActivity : ComponentActivity() {
+
+    private var notificationsAllowed by mutableStateOf(true)
+
+    private val askForNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsAllowed = it }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             AlarmAppTheme {
                 val navController = rememberNavController()
@@ -29,6 +45,8 @@ class MainActivity : ComponentActivity() {
                     composable("list") {
                         AlarmListScreen(
                             viewModel = viewModel,
+                            notificationsAllowed = notificationsAllowed,
+                            onOpenSettings = ::openAppSettings,
                             onAddAlarm = {
                                 editingAlarm = null
                                 navController.navigate("add_edit")
@@ -57,4 +75,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        notificationsAllowed = NotificationManagerCompat.from(this).areNotificationsEnabled()
+    }
+
+    private fun openAppSettings() = startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+    )
 }
