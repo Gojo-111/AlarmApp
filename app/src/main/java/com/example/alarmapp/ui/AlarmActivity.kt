@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.alarmapp.logic.AlarmNotification
+import com.example.alarmapp.logic.AlarmScheduler
 import com.example.alarmapp.logic.EXTRA_ALARM_ID
 import com.example.alarmapp.ui.theme.AlarmAppTheme
 
@@ -30,7 +31,7 @@ class AlarmActivity : ComponentActivity() {
             AlarmAppTheme {
                 ActiveAlarmScreen(
                     onDismiss = ::stopRinging,
-                    onSnooze = ::stopRinging
+                    onSnooze = ::snooze
                 )
             }
         }
@@ -40,6 +41,11 @@ class AlarmActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+    }
+
+    private fun snooze() {
+        AlarmScheduler(this).snooze(alarmId)
+        stopRinging()
     }
 
     private fun stopRinging() {

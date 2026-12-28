@@ -14,50 +14,44 @@ class AlarmScheduler(private val context: Context) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
     fun schedule(alarm: Alarm) {
-        if (!alarm.isEnabled) {
+        if (alarm.isEnabled) {
+            ringAt(alarm.nextTriggerTime(), ringIntent(alarm.id))
+        } else {
             cancel(alarm)
-            return
         }
+    }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (!alarmManager.canScheduleExactAlarms()) {
-                // Request permission if needed, but for now just log
-                Log.e("AlarmScheduler", "Cannot schedule exact alarms")
-                return
-            }
-        }
-
-        val intent = Intent(context, AlarmReceiver::class.java).apply {
-            putExtra("ALARM_ID", alarm.id)
-        }
-
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            alarm.id,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val triggerTime = alarm.nextTriggerTime()
-
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerTime,
-            pendingIntent
-        )
-        
-        Log.d("AlarmScheduler", "Scheduled alarm ${alarm.id} for ${Date(triggerTime)}")
+    fun snooze(alarmId: Int) {
+        ringAt(System.currentTimeMillis() + SNOOZE_MILLIS, snoozeIntent(alarmId))
     }
 
     fun cancel(alarm: Alarm) {
-        val intent = Intent(context, AlarmReceiver::class.java)
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            alarm.id,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        alarmManager.cancel(pendingIntent)
-        Log.d("AlarmScheduler", "Cancelled alarm ${alarm.id}")
+        alarmManager.cancel(ringIntent(alarm.id))
+        alarmManager.cancel(snoozeIntent(alarm.id))
+    }
+
+    private fun ringAt(time: Long, intent: PendingIntent) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+            Log.e("AlarmScheduler", "Not allowed to schedule exact alarms")
+            return
+        }
+        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, intent)
+        Log.d("AlarmScheduler", "Next ring: ${Date(time)}")
+    }
+
+    private fun ringIntent(alarmId: Int) = pendingIntent(alarmId, "RING")
+
+    // Its own action, so a snooze doesn't replace the alarm's next regular ring.
+    private fun snoozeIntent(alarmId: Int) = pendingIntent(alarmId, "SNOOZE")
+
+    private fun pendingIntent(alarmId: Int, action: String) = PendingIntent.getBroadcast(
+        context,
+        alarmId,
+        Intent(context, AlarmReceiver::class.java).setAction(action).putExtra(EXTRA_ALARM_ID, alarmId),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    private companion object {
+        const val SNOOZE_MILLIS = 5 * 60 * 1000L
     }
 }
